@@ -14682,9 +14682,22 @@ function menu.createInfoSubmenu(inputframe, instance)
 
 	local numlines = math.max(6, math.min(12, math.floor(0.2 * frameheight / Helper.scaleY(Helper.standardTextHeight))))
 	local descriptiontext = GetTextLines(description, Helper.standardFont, Helper.scaleFont(Helper.standardFont, Helper.standardFontSize), inputframe.properties.width - 6 * Helper.standardContainerOffset)
+
+	-- kuertee: start
+	if not descriptiontext then
+		descriptiontext = {}
+	end
+	-- kuertee: end
+
 	if #descriptiontext > numlines then
 		-- scrollbar case
 		descriptiontext = GetTextLines(description, Helper.standardFont, Helper.scaleFont(Helper.standardFont, Helper.standardFontSize), inputframe.properties.width - 6 * Helper.standardContainerOffset - Helper.scrollbarWidth)
+
+		-- kuertee: start
+		if not descriptiontext then
+			descriptiontext = {}
+		end
+		-- kuertee: end
 	end
 
 	local descrowgroup = table_description:addRowGroup({  })

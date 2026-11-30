@@ -12353,7 +12353,7 @@ function menu.displaySavegameOptions(optionParameter)
 					local isShowUnusedSaveFile = true
 					if menu.uix_callbacks["displaySavegameOptions_isShowUnusedSaveGame"] then
 						for uix_id, uix_callback in pairs (menu.uix_callbacks["displaySavegameOptions_isShowUnusedSaveGame"]) do
-							isShowUnusedSaveFile = uix_callback(i)
+							isShowUnusedSaveFile = uix_callback(i, ftable)
 							if not isShowUnusedSaveFile then
 								goto continue
 							end
@@ -12478,7 +12478,7 @@ function menu.displaySavegameOptions(optionParameter)
 					local isShowUnusedSaveFile = true
 					if menu.uix_callbacks["displaySavegameOptions_isShowUnusedSaveGame"] then
 						for uix_id, uix_callback in pairs (menu.uix_callbacks["displaySavegameOptions_isShowUnusedSaveGame"]) do
-							isShowUnusedSaveFile = uix_callback(i)
+							isShowUnusedSaveFile = uix_callback(i, ftable)
 							if not isShowUnusedSaveFile then
 								goto continue
 							end
