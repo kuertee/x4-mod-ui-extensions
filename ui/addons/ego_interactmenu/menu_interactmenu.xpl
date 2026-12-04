@@ -579,6 +579,18 @@ function menu.cleanup()
 	-- kurtee start: multi-rename
 	menu.uix_multiRename_removedActionTarget = nil
 	-- kurtee end: multi-rename
+
+	-- kuertee start: override subsection table
+	menu.uix_overrideSubSectionTableScript = nil
+	-- kuertee end: override subsection table
+
+	-- kuertee start: callback
+	if menu.uix_callbacks["cleanup"] then
+		for uix_id, uix_callback in pairs (menu.uix_callbacks["cleanup"]) do
+			uix_callback()
+		end
+	end
+	-- kuertee end: callback
 end
 
 -- perform helpers
@@ -3811,6 +3823,14 @@ function menu.draw()
 		C.SetMouseCursorPosition(posx, -posy)
 	end
 
+	-- kuertee start: callback
+	if menu.uix_callbacks["draw_pre_frame_display"] then
+		for uix_id, uix_callback in pairs (menu.uix_callbacks["draw_pre_frame_display"]) do
+			uix_callback()
+		end
+	end
+	-- kuertee end: callback
+
 	frame:display()
 end
 
@@ -4417,17 +4437,22 @@ function menu.createContentTable(frame, position)
 							-- kuertee start: callback
 							-- row[1].handlers.onClick = function () return menu.handleSubSectionOption(data, true) end
 							row[1].handlers.onClick = function()
-								local uix_isOverrideClickEvent
-								if menu.uix_callbacks["interactMenu_clickSubsection"] then
-									for uix_id, uix_callback in pairs (menu.uix_callbacks["interactMenu_clickSubsection"]) do
-										uix_isOverrideClickEvent = uix_callback(menu.actions[subsection.id])
-										if uix_isOverrideClickEvent then
-											break
+								if subsection.type == "uix_override_subsection_table" and (not menu.uix_overrideSubSectionTableScript) then
+									menu.uix_overrideSubSectionTableScript = entry.script
+									menu.refresh = true
+								else
+									local uix_isOverrideClickEvent
+									if menu.uix_callbacks["interactMenu_clickSubsection"] then
+										for uix_id, uix_callback in pairs (menu.uix_callbacks["interactMenu_clickSubsection"]) do
+											uix_isOverrideClickEvent = uix_callback(menu.actions[subsection.id])
+											if uix_isOverrideClickEvent then
+												break
+											end
 										end
 									end
-								end
-								if not uix_isOverrideClickEvent then
-									return menu.handleSubSectionOption(data, true)
+									if not uix_isOverrideClickEvent then
+										return menu.handleSubSectionOption(data, true)
+									end
 								end
 							end
 							-- kuertee end: callback
@@ -4463,7 +4488,6 @@ function menu.createContentTable(frame, position)
 					end
 
 					for _, entry in ipairs(menu.actions[section.id]) do
-
 						-- kuertee start: callback
 						local kUIX_isActionValid = true
 						if menu.uix_callbacks["createContentTable_getIsActionValid"] then
@@ -4536,21 +4560,25 @@ function menu.createContentTable(frame, position)
 							end
 						end
 						if entry.active then
-
 							-- kuertee start: callback
 							-- row[1].handlers.onClick = entry.script
 							row[1].handlers.onClick = function(...)
-								local uix_isOverrideClickEvent
-								if menu.uix_callbacks["interactMenu_clickAction"] then
-									for uix_id, uix_callback in pairs (menu.uix_callbacks["interactMenu_clickAction"]) do
-										uix_isOverrideClickEvent = uix_callback(entry)
-										if uix_isOverrideClickEvent then
-											break
+								if entry.type == "uix_override_subsection_table" and (not menu.uix_overrideSubSectionTableScript) then
+									menu.uix_overrideSubSectionTableScript = entry.script
+									menu.refresh = true
+								else
+									local uix_isOverrideClickEvent
+									if menu.uix_callbacks["interactMenu_clickAction"] then
+										for uix_id, uix_callback in pairs (menu.uix_callbacks["interactMenu_clickAction"]) do
+											uix_isOverrideClickEvent = uix_callback(entry)
+											if uix_isOverrideClickEvent then
+												break
+											end
 										end
 									end
-								end
-								if not uix_isOverrideClickEvent then
-									entry.script(...)
+									if not uix_isOverrideClickEvent then
+										entry.script(...)
+									end
 								end
 							end
 							-- kuertee end: callback
@@ -4642,6 +4670,18 @@ function menu.prioritytext2helper(text, buttonproperties, availabletextwidth, in
 end
 
 function menu.createSubSectionTable(frame, position)
+	-- kuertee start: override subsection table
+	if menu.uix_overrideSubSectionTableScript then
+		local ftable = menu.uix_overrideSubSectionTableScript(frame, position)
+		if ftable then
+			local row = ftable:addRow(nil, {})
+			row[1]:setColSpan(ftable.numcolumns):createText("")
+			menu.uix_addSubsectionStackNavigation(ftable)
+			return ftable
+		end
+	end
+	-- kuertee end: override subsection table
+
 	local x = 0
 	if position == "right" then
 		x = menu.width + Helper.borderSize
@@ -4655,33 +4695,15 @@ function menu.createSubSectionTable(frame, position)
 	ftable:setColWidthPercent(2, 40)
 	ftable:setDefaultBackgroundColSpan(1, 2)
 
-	-- chemodun start: menu subsection stack: back navigation header row
-	if menu.subsection.text and menu.subsectionStack and #menu.subsectionStack > 0 then
-		local iconHeight = Helper.scaleY(config.rowHeight)
-		-- Build full breadcrumb path from stack + current level for mouseOverText
-		local breadcrumb = ""
-		for _, stackEntry in ipairs(menu.subsectionStack) do
-			if stackEntry.text then
-				breadcrumb = breadcrumb == "" and stackEntry.text or (breadcrumb .. " > " .. stackEntry.text)
-			end
-		end
-		breadcrumb = breadcrumb == "" and menu.subsection.text or (breadcrumb .. " > " .. menu.subsection.text)
-		local backRow = ftable:addRow(true, {})
-		backRow[1]:setColSpan(2):createButton({
-			bgColor = Color["button_background_hidden"],
-			highlightColor = Color["button_highlight_default"],
-			mouseOverText = breadcrumb,
-		}):setText(menu.subsection.text, { x = iconHeight }):setIcon("table_arrow_inv_left", { scaling = false, width = iconHeight, height = iconHeight, x = 0 })
-		backRow[1].handlers.onClick = function()
-			if menu.subsectionStack and #menu.subsectionStack > 0 then
-				menu.subsection = table.remove(menu.subsectionStack)
-			else
-				menu.subsection = nil
-			end
-			menu.refresh = true
+	-- kuertee start: extra content at top
+	if menu.uix_callbacks["createSubSectionTable_add_content_at_top"] then
+		for uix_id, uix_callback in pairs (menu.uix_callbacks["createSubSectionTable_add_content_at_top"]) do
+			uix_callback(ftable)
 		end
 	end
-	-- chemodun end: menu subsection stack: back navigation header row
+	-- kuertee end: extra content at top
+
+	menu.uix_addSubsectionStackNavigation(ftable)
 
 	for _, entry in ipairs(menu.actions[menu.subsection.id]) do
 		if entry.active == nil then
@@ -4715,61 +4737,82 @@ function menu.createSubSectionTable(frame, position)
 		else
 		-- chemodun end: menu subsection stack: sub-subsection group navigation
 
-		row = ftable:addRow(true, {  })
-		local maxtextwidth = 0
-		if entry.text2 then
-			local text2 = entry.text2
-			if type(text2) == "function" then
-				text2 = text2()
+			row = ftable:addRow(true, {  })
+			local maxtextwidth = 0
+			if entry.text2 then
+				local text2 = entry.text2
+				if type(text2) == "function" then
+					text2 = text2()
+				end
+				maxtextwidth = C.GetTextWidth(text2 .. " ", entry.text2font or Helper.standardFont, Helper.scaleFont(Helper.standardFont, config.entryFontSize, true))
 			end
-			maxtextwidth = C.GetTextWidth(text2 .. " ", entry.text2font or Helper.standardFont, Helper.scaleFont(Helper.standardFont, config.entryFontSize, true))
-		end
-		local availabletextwidth = menu.width - maxtextwidth - 2 * Helper.scaleX(config.entryX) - Helper.borderSize
+			local availabletextwidth = menu.width - maxtextwidth - 2 * Helper.scaleX(config.entryX) - Helper.borderSize
 
-		local button = row[1]:setColSpan(2):createButton({
-			active = entry.active,
-			bgColor = entry.active and Color["button_background_hidden"] or Color["button_background_inactive"],
-			borderColor = Color["button_border_hidden"],
-			helpOverlayID = entry.helpOverlayID,
-			helpOverlayText = entry.helpOverlayText,
-			helpOverlayHighlightOnly = entry.helpOverlayHighlightOnly,
-		})
-		button.properties.uiTriggerID = entry.type
-		local text = TruncateText(entry.text, button.properties.text.font, Helper.scaleFont(button.properties.text.font, button.properties.text.fontsize, button.properties.scaling), availabletextwidth)
-		if entry.mouseOverText then
-			button.properties.mouseOverText = entry.mouseOverText
-		elseif text ~= entry.text then
-			button.properties.mouseOverText = entry.text
-		end
-		button:setText(text, { color = entry.active and Color["text_normal"] or Color["text_inactive"] })
+			local button = row[1]:setColSpan(2):createButton({
+				active = entry.active,
+				bgColor = entry.active and Color["button_background_hidden"] or Color["button_background_inactive"],
+				borderColor = Color["button_border_hidden"],
+				helpOverlayID = entry.helpOverlayID,
+				helpOverlayText = entry.helpOverlayText,
+				helpOverlayHighlightOnly = entry.helpOverlayHighlightOnly,
+			})
+			button.properties.uiTriggerID = entry.type
+			local text = TruncateText(entry.text, button.properties.text.font, Helper.scaleFont(button.properties.text.font, button.properties.text.fontsize, button.properties.scaling), availabletextwidth)
+			if entry.mouseOverText then
+				button.properties.mouseOverText = entry.mouseOverText
+			elseif text ~= entry.text then
+				button.properties.mouseOverText = entry.text
+			end
+			button:setText(text, { color = entry.active and Color["text_normal"] or Color["text_inactive"] })
 
-		-- kuertee start: callback
-		-- row[1].handlers.onClick = entry.script
-		row[1].handlers.onClick = function(...)
-			local uix_isOverrideClickEvent
-			if menu.uix_callbacks["interactMenu_clickAction"] then
-				for uix_id, uix_callback in pairs (menu.uix_callbacks["interactMenu_clickAction"]) do
-					uix_isOverrideClickEvent = uix_callback(entry)
-					if uix_isOverrideClickEvent then
-						break
+			-- kuertee start: callback
+			-- row[1].handlers.onClick = entry.script
+			row[1].handlers.onClick = function(...)
+				if entry.type == "uix_override_subsection_table" and (not menu.uix_overrideSubSectionTableScript) then
+					menu.uix_overrideSubSectionTableScript = entry.script
+					menu.refresh = true
+				else
+					local uix_isOverrideClickEvent
+					if menu.uix_callbacks["interactMenu_clickAction"] then
+						for uix_id, uix_callback in pairs (menu.uix_callbacks["interactMenu_clickAction"]) do
+							uix_isOverrideClickEvent = uix_callback(entry)
+							if uix_isOverrideClickEvent then
+								break
+							end
+						end
+					end
+					if not uix_isOverrideClickEvent then
+						entry.script(...)
 					end
 				end
 			end
-			if not uix_isOverrideClickEvent then
-				entry.script(...)
-			end
-		end
-		-- kuertee end: callback
+			-- kuertee end: callback
 
-		if entry.text2 then
-			button:setText2(entry.text2, { halign = "right", color = entry.active and Color["text_normal"] or Color["text_inactive"], font = entry.text2font or Helper.standardFont })
-		end
+			if entry.text2 then
+				button:setText2(entry.text2, { halign = "right", color = entry.active and Color["text_normal"] or Color["text_inactive"], font = entry.text2font or Helper.standardFont })
+			end
+
+			-- kuertee start: extra content after entry
+			if menu.uix_callbacks["createSubSectionTable_add_content_at_entry"] then
+				for uix_id, uix_callback in pairs (menu.uix_callbacks["createSubSectionTable_add_content_at_entry"]) do
+					uix_callback(ftable, entry)
+				end
+			end
+			-- kuertee end: extra content after entry
 
 		-- chemodun start: menu subsection stack: sub-subsection group navigation
 		end
 		-- chemodun end: menu subsection stack: sub-subsection group navigation
 
 	end
+
+	-- kuertee start: extra content at bottom
+	if menu.uix_callbacks["createSubSectionTable_add_content_at_bottom"] then
+		for uix_id, uix_callback in pairs (menu.uix_callbacks["createSubSectionTable_add_content_at_bottom"]) do
+			uix_callback(ftable)
+		end
+	end
+	-- kuertee end: extra content at bottom
 
 	return ftable
 end
@@ -8586,6 +8629,11 @@ function menu.onButtonOver(uitable, row, col, button)
 	if uitable == menu.contentTable then
 		local data = menu.rowDataMap[uitable][row]
 		if (not menu.lock) or (menu.subsection and (type(data) == "table") and (menu.subsection.id ~= data.id)) then
+
+			-- kuertee start: override subsection table
+			menu.uix_overrideSubSectionTableScript = nil
+			-- kuertee end: override subsection table
+
 			menu.handleSubSectionOption(data, false)
 		else
 			menu.lock = nil
@@ -8722,11 +8770,11 @@ function menu.Add_Custom_Actions_Group(id, text)
 	Helper.debugText("Add_Custom_Actions_GroupcustomActionsSection_isFound: ", customActionsSection_isFound)
 	Helper.debugText("Add_Custom_Actions_GroupcustomOrdersSection_isFound: ", customOrdersSection_isFound)
 	if customActionsSection and customActionsSection_isAddTo and (not customActionsSection_isFound) then
-		table.insert (customActionsSection.subsections, {id = id, text = text})
+		table.insert(customActionsSection.subsections, {id = id, text = text})
 		Helper.debugText("Add_Custom_Actions_Group customActionsSection.subsections", customActionsSection.subsections)
 	end
 	if customOrdersSection and customOrdersSection_isAddTo and (not customOrdersSection_isFound) then
-		table.insert (customOrdersSection.subsections, {id = id, text = text})
+		table.insert(customOrdersSection.subsections, {id = id, text = text})
 		Helper.debugText("Add_Custom_Actions_Group customOrdersSection.subsections", customOrdersSection.subsections)
 	end
 end
@@ -8789,6 +8837,41 @@ function menu.Add_Custom_Actions_SubGroup(parentId, subGroupId, text)
 	end
 end
 -- chemodun end: menu subsection stack: sub-group MD API handlers
+
+-- chemodun start: menu subsection stack: back navigation header row
+function menu.uix_addSubsectionStackNavigation(ftable)
+	if menu.subsection.text and menu.subsectionStack and #menu.subsectionStack > 0 or menu.uix_overrideSubSectionTableScript then
+		local iconHeight = Helper.scaleY(config.rowHeight)
+		-- Build full breadcrumb path from stack + current level for mouseOverText
+		local breadcrumb = ""
+		for _, stackEntry in ipairs(menu.subsectionStack) do
+			if stackEntry.text then
+				breadcrumb = breadcrumb == "" and stackEntry.text or (breadcrumb .. " > " .. stackEntry.text)
+			end
+		end
+		breadcrumb = breadcrumb == "" and menu.subsection.text or (breadcrumb .. " > " .. menu.subsection.text)
+		local backRow = ftable:addRow(true, {})
+		backRow[1]:setColSpan(ftable.numcolumns):createButton({
+			bgColor = Color["button_background_hidden"],
+			highlightColor = Color["button_highlight_default"],
+			mouseOverText = breadcrumb,})
+		:setText(menu.uix_overrideSubSectionTableScript == nil and menu.subsection.text or ReadText(1001, 2669), { x = iconHeight })
+
+		backRow[1]:setIcon("table_arrow_inv_left", { scaling = true, width = iconHeight, height = iconHeight, x = 0, y = backRow[1].properties.height * 0.5 - iconHeight * 0.5 })
+
+		backRow[1].handlers.onClick = function()
+			if menu.uix_overrideSubSectionTableScript then
+				menu.uix_overrideSubSectionTableScript = nil
+			elseif menu.subsectionStack and #menu.subsectionStack > 0 then
+				menu.subsection = table.remove(menu.subsectionStack)
+			else
+				menu.subsection = nil
+			end
+			menu.refresh = true
+		end
+	end
+end
+-- chemodun end: menu subsection stack: back navigation header row
 
 -- Chem start: convert-to-root MD API handler
 function menu.Convert_Custom_Actions_Group_Id_To_Root(_, id)
@@ -8944,6 +9027,7 @@ end
 
 -- Chem begin: supported callbacks
 menu.uix_supportedCallbacks = {
+    ["cleanup"] = true,
     ["aegs_map_rightMenu_shipassignments_insert_01"] = true,
     ["aegs_map_rightMenu_shipassignments_insert_02"] = true,
     ["aegs_map_rightMenu_shipassignments_insert_03"] = true,
@@ -8955,6 +9039,7 @@ menu.uix_supportedCallbacks = {
     ["createContentTable_getIsSectionValid"] = true,
     ["createContentTable_getIsSubsectionValid"] = true,
     ["draw_on_start"] = true,
+    ["draw_pre_frame_display"] = true,
     ["insertInteractionContent_on_start"] = true,
     ["insertLuaAction_insert_custom_action"] = true,
     ["interactMenu_clickAction"] = true,

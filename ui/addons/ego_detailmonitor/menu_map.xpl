@@ -30564,6 +30564,14 @@ function menu.onRenderTargetMouseDown(modified)
 	local eclipticoffset = ffi.new("UIPosRot")
 	uix_distanceTool_from_component = C.GetMapPositionOnEcliptic2(menu.holomap, uix_distanceTool_from_posRot, false, 0, eclipticoffset)
 	-- kuertee end
+
+	-- kuertee start
+	if menu.uix_callbacks["onRenderTargetMouseDown"] then
+		for uix_id, uix_callback in pairs(menu.uix_callbacks["onRenderTargetMouseDown"]) do
+			uix_callback(modified)
+		end
+	end
+	-- kuertee end
 end
 
 function menu.onRenderTargetMouseUp(modified)
@@ -30732,7 +30740,7 @@ function menu.onRenderTargetRightMouseUp(modified)
 
 			-- kuertee start: distance tool
 			menu.uix_distanceTool(posrot, posrotcomponent)
-		    	-- kuertee end
+			-- kuertee end
 
 			local playerships, otherobjects, playerdeployables = menu.getSelectedComponentCategories()
 			if pickedordercomponent ~= 0 then
@@ -34638,6 +34646,7 @@ menu.uix_supportedCallbacks = {
     ["buttonRenameConfirm_onMultiRename_on_after_rename"] = true,
     ["buttonRenameConfirm_onMultiRename_on_before_rename"] = true,
     ["buttonToggleObjectList_on_start"] = true,
+    ["cleanup"] = true,
     ["closeContextMenu_on_before"] = true,
     ["cpsdo_map_loadoutinfo_sessystem_display_insert"] = true,
     ["cpsdo_map_shipInformation_shiptypename_replace"] = true,
@@ -34696,6 +34705,7 @@ menu.uix_supportedCallbacks = {
     ["onInteractMenuCallback_on_custom_type"] = true,
     ["onRenderTargetDoubleClick_at_end"] = true,
     ["onRenderTargetDoubleClick_at_start"] = true,
+    ["onRenderTargetMouseDown"] = true,
     ["onRenderTargetSelect_on_leave"] = true,
     ["onRenderTargetSelect_on_objectlist_newmode"] = true,
     ["onRenderTargetSelect_on_plot_pick"] = true,

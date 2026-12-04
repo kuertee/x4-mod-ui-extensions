@@ -174,6 +174,7 @@ For an example of how this is used, search for "uix_addUIXPropertyOwnedTab" in t
 
 Interact Menu: Add Custom Actions/Orders Group (via MD)
 =======================================================
+by Mycu
 1. At `<event_ui_triggered screen="'Interact_Menu_API'" control="'reloaded'" />`, add the Custom Actions/Orders below.
 2. Add the new Custom Actions/Orders Group Id `<raise_lua_event name="'Interact_Menu_API.Add_Custom_Actions_Group_Id'" param="'my_custom_actions_group_id'" />`
 3. Add the new Custom Actions/Orders Group Name `<raise_lua_event name="'Interact_Menu_API.Add_Custom_Actions_Group_Text'" param="'My Custom Actions/Orders Group'" />`
@@ -201,6 +202,7 @@ Interact Menu: Add Custom Actions/Orders Group (via MD)
 
 Add Nested Sub-Groups to a Custom Actions/Orders Group (via MD)
 ===============================================================
+by ChemODun
 Sub-groups allow multi-level navigation panels inside a Custom Actions/Orders group. Each sub-group appears as a navigation button; clicking it drills into a sub-panel with a back-navigation header.
 
 1. Register the top-level group as described in "Add Custom Actions/Orders Group" above.
@@ -229,6 +231,7 @@ Sub-groups allow multi-level navigation panels inside a Custom Actions/Orders gr
 
 Add Nested Sub-Groups to a Custom Actions/Orders Group (via Lua)
 ================================================================
+by ChemODun
 From Lua, the same multi-level structure can be built using the `InteractMenu` Lua API.
 
 - Top-level group (visible as a navigation button in custom_actions / custom_orders): call `menu.Add_Custom_Actions_Group(id, text)` once at script load. This is idempotent — safe to call on every reload.
@@ -263,6 +266,7 @@ init()
 
 Add a Custom Root Section with Multi-Level Sub-Groups (via Lua)
 ===============================================================
+by ChemODun
 To add a fully custom root section (not inside custom_actions/custom_orders) with multi-level navigation:
 
 1. In `prepareSections_on_start`, inject a section with `subsections = {}` into `config.sections` once (guarded by a flag). Also push the top-level subsection entry into `section.subsections`. Both tables are persistent.
