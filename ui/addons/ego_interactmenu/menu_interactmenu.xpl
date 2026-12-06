@@ -3704,6 +3704,16 @@ function menu.draw()
 			contentTable.properties.y = diff
 			subsectionTable.properties.y = 0
 		end
+
+		-- kuertee start: ensure overridden subsectionTable is not off screen
+		if menu.uix_overrideSubSectionTableScript then
+			local uix_y = frame.properties.y + subsectionTable.properties.y
+			if uix_y < Helper.viewHeight * 0.5 then
+				uix_y = Helper.viewHeight * 0.5 - subsectionHeight * 0.5
+				subsectionTable.properties.y = uix_y - frame.properties.y
+			end
+		end
+		-- kuertee end: ensure overridden subsectionTable is not off screen
 	end
 
 	local frameheight = frame:getUsedHeight()
