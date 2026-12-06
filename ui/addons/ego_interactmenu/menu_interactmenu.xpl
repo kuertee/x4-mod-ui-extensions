@@ -2831,18 +2831,12 @@ end
 -- kuertee start: multi-rename
 menu.uix_multiRename_removedActionTarget = nil
 function menu.uix_multiRename_getObjects()
-	-- Helper.debugText_forced("")
-	-- Helper.debugText_forced("")
-	-- Helper.debugText_forced("")
-	-- Helper.debugText_forced(menu.name .. "uix_multiRename_getObjects")
-	-- Helper.debugText_forced("menu.componentSlot.component", tostring(ConvertStringTo64Bit(tostring(menu.componentSlot.component))))
 	local actionTarget = ConvertStringTo64Bit(tostring(menu.componentSlot.component))
 	-- local name = GetComponentData(actionTarget, "name")
 	-- local idcode = ""
 	-- if C.IsComponentClass(actionTarget, "object") then
 	-- 	idcode = ffi.string(C.GetObjectIDCode(actionTarget))
 	-- end
-	-- Helper.debugText_forced("actionTarget " .. tostring(actionTarget), name .. " " .. tostring(idcode))
 	local isActionTargetInList
 	uix_multiRename_objects = {}
 	if menu.selectedplayerships and #menu.selectedplayerships > 0 then
@@ -2853,7 +2847,6 @@ function menu.uix_multiRename_getObjects()
 				-- if C.IsComponentClass(object, "object") then
 				-- 	idcode = ffi.string(C.GetObjectIDCode(object))
 				-- end
-				-- Helper.debugText_forced("selectedplayerships " .. tostring(object), name .. " " .. tostring(idcode))
 				table.insert(uix_multiRename_objects, object)
 				isActionTargetInList = isActionTargetInList or IsSameComponent(object, actionTarget)
 			end
@@ -2869,8 +2862,6 @@ function menu.uix_multiRename_getObjects()
 					-- if C.IsComponentClass(object, "object") then
 					-- 	idcode = ffi.string(C.GetObjectIDCode(object))
 					-- end
-					-- Helper.debugText_forced("selectedotherobjects " .. tostring(object), name .. " " .. tostring(idcode))
-					-- Helper.debugText_forced("selectedotherobjects isplayerowned", isplayerowned)
 					table.insert(uix_multiRename_objects, object)
 					isActionTargetInList = isActionTargetInList or IsSameComponent(object, actionTarget)
 				end
@@ -2885,7 +2876,6 @@ function menu.uix_multiRename_getObjects()
 				-- if C.IsComponentClass(object, "object") then
 				-- 	idcode = ffi.string(C.GetObjectIDCode(object))
 				-- end
-				-- Helper.debugText_forced("selectedplayerdeployables " .. tostring(object), name .. " " .. tostring(idcode))
 				table.insert(uix_multiRename_objects, object)
 				isActionTargetInList = isActionTargetInList or IsSameComponent(object, actionTarget)
 			end
@@ -2897,7 +2887,6 @@ function menu.uix_multiRename_getObjects()
 		-- if C.IsComponentClass(menu.removedOccupiedPlayerShip, "object") then
 		-- 	idcode = ffi.string(C.GetObjectIDCode(menu.removedOccupiedPlayerShip))
 		-- end
-		-- Helper.debugText_forced("menu.removedOccupiedPlayerShip " .. tostring(menu.removedOccupiedPlayerShip), name .. " " .. tostring(idcode))
 		table.insert(uix_multiRename_objects, menu.removedOccupiedPlayerShip)
 		isActionTargetInList = isActionTargetInList or IsSameComponent(menu.removedOccupiedPlayerShip, actionTarget)
 	end
@@ -2907,7 +2896,6 @@ function menu.uix_multiRename_getObjects()
 		-- if C.IsComponentClass(menu.uix_multiRename_removedActionTarget, "object") then
 		-- 	idcode = ffi.string(C.GetObjectIDCode(menu.uix_multiRename_removedActionTarget))
 		-- end
-		-- Helper.debugText_forced("menu.uix_multiRename_removedActionTarget " .. tostring(menu.uix_multiRename_removedActionTarget), name .. " " .. tostring(idcode))
 		table.insert(uix_multiRename_objects, menu.uix_multiRename_removedActionTarget)
 	end
 	if menu.uix_multiRename_removedActionTarget or isActionTargetInList then
@@ -2920,7 +2908,6 @@ function menu.uix_multiRename_getObjects()
 		-- 	if C.IsComponentClass(object, "object") then
 		-- 		idcode = ffi.string(C.GetObjectIDCode(object))
 		-- 	end
-		-- 	Helper.debugText_forced(object, name .. " " .. tostring(idcode))
 		-- end
 		return uix_multiRename_objects
 	else
@@ -3599,6 +3586,19 @@ function menu.display()
 	menu.posX = posX
 	menu.posY = posY
 
+	-- kuertee start: callback
+	if menu.uix_callbacks["display_override_xy"] then
+		for uix_id, uix_callback in pairs (menu.uix_callbacks["display_override_xy"]) do
+			local uix_x, uix_y = uix_callback(menu.posX, menu.posY)
+			if uix_x and uix_y then
+				menu.posX = uix_x
+				menu.posY = uix_y
+				break
+			end
+		end
+	end
+	-- kuertee end: callback
+
 	menu.holomapcolor = Helper.getHoloMapColors()
 	menu.prepareTexts()
 	if not menu.prepareActions() then
@@ -3695,7 +3695,12 @@ function menu.draw()
 			toprowoffset = toprowoffset - 1
 		end
 		scrolloffset = scrolloffset + toprowoffset * (Helper.scaleY(config.rowHeight) + Helper.borderSize)
-		subsectionTable.properties.y = menu.subsection.y - scrolloffset - subsectionHeight + Helper.scaleY(config.rowHeight)
+
+		-- kuertee start: modified subsection table y
+		-- subsectionTable.properties.y = menu.subsection.y - scrolloffset - subsectionHeight + Helper.scaleY(config.rowHeight)
+		subsectionTable.properties.y = menu.subsection.y - scrolloffset - subsectionHeight * 0.5
+		-- kuertee end: modified subsection table y
+
 		if subsectionTable.properties.y < 0 then
 			local diff = -subsectionTable.properties.y
 			menu.frameY = frame.properties.y - diff
@@ -3704,16 +3709,6 @@ function menu.draw()
 			contentTable.properties.y = diff
 			subsectionTable.properties.y = 0
 		end
-
-		-- kuertee start: ensure overridden subsectionTable is not off screen
-		if menu.uix_overrideSubSectionTableScript then
-			local uix_y = frame.properties.y + subsectionTable.properties.y
-			if uix_y < Helper.viewHeight * 0.5 then
-				uix_y = Helper.viewHeight * 0.5 - subsectionHeight * 0.5
-				subsectionTable.properties.y = uix_y - frame.properties.y
-			end
-		end
-		-- kuertee end: ensure overridden subsectionTable is not off screen
 	end
 
 	local frameheight = frame:getUsedHeight()
@@ -9057,6 +9052,7 @@ menu.uix_supportedCallbacks = {
     ["prepareActions_prepare_custom_action"] = true,
     ["prepareSections_on_end"] = true,
     ["prepareSections_on_start"] = true,
+    ["display_override_xy"] = true,
 }
 function menu.uix_isCallbackSupported(callbackName)
     return menu.uix_supportedCallbacks[callbackName] == true

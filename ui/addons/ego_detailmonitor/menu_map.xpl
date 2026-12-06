@@ -29977,7 +29977,6 @@ function menu.onSelectElement(uitable, modified, row, isdblclick, input)
 			end
 		end
 	else
-
 		-- start Forleyor_infoCenter Callback:
 		if menu.uix_callbacks["ic_onSelectElement"] then
 			for uix_id, uix_callback in pairs(menu.uix_callbacks["ic_onSelectElement"]) do
@@ -33256,6 +33255,14 @@ function menu.addSelectedComponent(component, clear, noupdate)
 
 	if add then
 		menu.selectedcomponents[tostring(component)] = {}
+
+		-- kuertee start: callback
+		if menu.uix_callbacks["addSelectedComponent"] then
+			for uix_id, uix_callback in pairs(menu.uix_callbacks["addSelectedComponent"]) do
+				uix_callback(component)
+			end
+		end
+		-- kuertee end: callback
 	end
 	if not noupdate then
 		menu.updateTableSelection(component)
@@ -34727,6 +34734,7 @@ menu.uix_supportedCallbacks = {
     ["utRenaming_createRenameContext_on_after_confirm_button"] = true,
     ["utRenaming_infoChangeObjectName"] = true,
     ["utRenaming_setupInfoSubmenuRows_on_end"] = true,
+    ["addSelectedComponent"] = true,
 }
 function menu.uix_isCallbackSupported(callbackName)
     return menu.uix_supportedCallbacks[callbackName] == true
