@@ -11165,13 +11165,14 @@ function menu.getPropertyOwnedFleetData(instance, component, macro, maxentries)
 	if isfleetlead then
 		-- kuertee: start
 		-- local count = menu.infoTableData[instance].fleetUnitData[tostring(component)].count
+		-- table.insert(result, 1, { icon = "menu_hammer", count = (count > 0) and count or nil, color = menu.infoTableData[instance].fleetUnitData[tostring(component)].haserrors and Color["text_error"] or nil })
 		local count = 0
 		if menu.infoTableData and menu.infoTableData[instance] and menu.infoTableData[instance].fleetUnitData and menu.infoTableData[instance].fleetUnitData[tostring(component)] then
 			count = menu.infoTableData[instance].fleetUnitData[tostring(component)].count
+			table.insert(result, 1, { icon = "menu_hammer", count = (count > 0) and count or nil, color = menu.infoTableData[instance].fleetUnitData[tostring(component)].haserrors and Color["text_error"] or nil })
 		end
 		-- kuertee: end
 
-		table.insert(result, 1, { icon = "menu_hammer", count = (count > 0) and count or nil, color = menu.infoTableData[instance].fleetUnitData[tostring(component)].haserrors and Color["text_error"] or nil })
 	end
 
 	-- If there are too many entries, accumulate counts in last entry and invalidate icon
