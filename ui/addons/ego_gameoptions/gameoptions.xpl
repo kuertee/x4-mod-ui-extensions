@@ -257,6 +257,7 @@ ffi.cdef[[
 	bool IsOpenTrackEnabled(void);
 	bool IsPresentModeAvailable(void);
 	bool IsPresentModeOptionSupported(const char* mode);
+	bool IsPrivacyPolicyChanged(void);
 	bool IsRequestedGPUCurrent(void);
 	bool IsRunningOnSteamDeck(void);
 	bool IsSaveValid(const char* filename);
@@ -284,6 +285,7 @@ ffi.cdef[[
 	void RequestLanguageChange(int32_t id);
 	void RequestSoundDeviceSwitch(const char* device);
 	void ResetEncryptedDirectInputData(void);
+	void ResetPrivacyPolicyChanged(void);
 	void ResetTimelinesProgress(void);
 	void RestoreAccessibilityOptions(void);
 	void RestoreMiscOptions(void);
@@ -408,6 +410,7 @@ __userdata_uix_gameoptions = __userdata_uix_gameoptions or {
 	modsorter_isShowAuthor      = true,
 	modsorter_isShowActiveFirst = true,
 }
+__userdata_uix_gameoptions.privacyPolicy = __userdata_uix_gameoptions.privacyPolicy or false
 -- kuertee end
 
 local function init()
@@ -440,6 +443,11 @@ local function init()
 	-- only need to do this once as it cannot change between UI reloads
 	menu.getDefaultControlsData()
 
+
+	-- kuertee start:
+	menu.init_kuertee()
+	-- kuertee end
+
 	-- restore handling
 	if __CORE_GAMEOPTIONS_RESTORE or menu.isStartmenu then
 		local submenu = ffi.string(C.GetStartmenuParam())
@@ -447,6 +455,20 @@ local function init()
 		C.ClearStartmenuParam()
 	end
 	if menu.isStartmenu and (__CORE_GAMEOPTIONS_RESTORE == nil) then
+		menu.checkForPopUp()
+	end
+end
+
+function menu.checkForPopUp(display)
+
+	-- kuertee start
+	-- if C.IsPrivacyPolicyChanged() then
+	if C.IsPrivacyPolicyChanged() or (not __userdata_uix_gameoptions.privacyPolicy) then
+	-- kuertee end
+
+		menu.contextMenuMode = "privacypolicy"
+		menu.contextMenuData = { width = Helper.scaleX(500), y = Helper.viewHeight / 2 }
+	else
 		if C.IsGameModified() and (not __CORE_DETAILMONITOR_USERQUESTION["modified"]) then
 			menu.contextMenuMode = "modified"
 			menu.contextMenuData = { width = Helper.scaleX(400), y = Helper.viewHeight / 2 }
@@ -463,9 +485,9 @@ local function init()
 		C.SetUserData("firsttimestartmenu", "false")
 	end
 
-	-- kuertee start:
-	menu.init_kuertee()
-	-- kuertee end
+	if display and (menu.contextMenuMode ~= nil) then
+		menu.createContextMenu()
+	end
 end
 
 -- kuertee start:
@@ -3683,7 +3705,11 @@ function menu.checkInputSource(sourceid)
 	end
 	-- chemodun end: callback
 
+	-- chemodun start: callback
+	-- if (menu.currentOption == "keyboard_space") or (menu.currentOption == "keyboard_firstperson") or (menu.currentOption == "keyboard_menus") then
 	if (menu.currentOption == "keyboard_space") or (menu.currentOption == "keyboard_firstperson") or (menu.currentOption == "keyboard_menus") or isUixControlsPage then
+	-- chemodun end: callback
+
 		return (sourceid < 20)
 	end
 end
@@ -3799,7 +3825,7 @@ function menu.createContextMenu()
 
 	local sizeextension = 2 * Helper.borderSize
 	local xoffset = menu.frameOffsetX + (menu.width - menu.contextMenuData.width) / 2
-	if (menu.contextMenuMode == "modified") or (menu.contextMenuMode == "uisecurity") or (menu.contextMenuMode == "ventureextension") or (menu.contextMenuMode == "info") or (menu.contextMenuMode == "userquestion") or (menu.contextMenuMode == "firstgame") then
+	if (menu.contextMenuMode == "modified") or (menu.contextMenuMode == "uisecurity") or (menu.contextMenuMode == "ventureextension") or (menu.contextMenuMode == "info") or (menu.contextMenuMode == "userquestion") or (menu.contextMenuMode == "firstgame") or (menu.contextMenuMode == "privacypolicy") then
 		sizeextension = 6 * Helper.borderSize
 		xoffset = (Helper.viewWidth - menu.contextMenuData.width) / 2
 	end
@@ -3830,7 +3856,7 @@ function menu.createContextMenu()
 		height = menu.createContextMenuInfo(menu.contextFrame)
 	elseif menu.contextMenuMode == "directinput" then
 		height = menu.createContextMenuDirectInput(menu.contextFrame)
-		menu.contextFrame.standardButtons = {}
+		menu.contextFrame.properties.standardButtons = {}
 		menu.contextFrame:setBackground2("gradient_alpha_04", { color = Color["frame_background_semitransparent"], width = Helper.viewWidth, height = Helper.viewHeight })
 	elseif menu.contextMenuMode == "removeControllerInput" then
 		height = menu.createContextMenuRemoveControllerInput(menu.contextFrame)
@@ -3839,10 +3865,14 @@ function menu.createContextMenu()
 		height = menu.createContextMenuUserQuestion(menu.contextFrame)
 	elseif menu.contextMenuMode == "firstgame" then
 		height = menu.createContextMenuFirstGame(menu.contextFrame)
+	elseif menu.contextMenuMode == "privacypolicy" then
+		height = menu.createContextMenuPrivacyPolicy(menu.contextFrame)
+		menu.contextFrame.properties.standardButtons = {}
+		menu.contextFrame:setBackground2("gradient_alpha_04", { color = Color["frame_background_semitransparent"], width = Helper.viewWidth, height = Helper.viewHeight })
 	end
 
 	menu.contextFrame.properties.height = height + sizeextension
-	if (menu.contextMenuMode == "modified") or (menu.contextMenuMode == "uisecurity") or (menu.contextMenuMode == "ventureextension") or (menu.contextMenuMode == "info") or (menu.contextMenuMode == "userquestion") or (menu.contextMenuMode == "firstgame") then
+	if (menu.contextMenuMode == "modified") or (menu.contextMenuMode == "uisecurity") or (menu.contextMenuMode == "ventureextension") or (menu.contextMenuMode == "info") or (menu.contextMenuMode == "userquestion") or (menu.contextMenuMode == "firstgame") or (menu.contextMenuMode == "privacypolicy") then
 		menu.contextFrame.properties.y = menu.contextFrame.properties.y - menu.contextFrame.properties.height / 2
 	elseif menu.contextMenuMode == "editcolor" then
 		menu.contextFrame.properties.x = math.min(menu.contextFrame.properties.x, Helper.viewWidth - menu.contextMenuData.width - Helper.frameBorder)
@@ -4361,6 +4391,72 @@ function menu.createContextMenuFirstGame(frame)
 	row[2].handlers.onClick = function() menu.closeContextMenu() end
 
 	return ftable:getVisibleHeight()
+end
+
+function menu.createContextMenuPrivacyPolicy(frame)
+	local ftable = frame:addTable(3, { tabOrder = 2, width = menu.contextMenuData.width, x = 3 * Helper.borderSize, y = 3 * Helper.borderSize, highlightMode = "off" })
+
+	local row = ftable:addRow(false, { fixed = true })
+	row[1]:setColSpan(3):createText(ReadText(1001, 13501), Helper.headerRowCenteredProperties)
+
+	local row = ftable:addRow(true, {  })
+	row[1]:setColSpan(3):createText(ReadText(1001, 13502) .. "\n ", { wordwrap = true })
+	local row = ftable:addRow(true, {  })
+	row[1]:setColSpan(3):createText(ReadText(1001, 13503) .. "\n ", { wordwrap = true })
+	local row = ftable:addRow(true, {  })
+	row[1]:setColSpan(3):createText(ReadText(1001, 13504) .. "\n ", { wordwrap = true })
+	local row = ftable:addRow(true, {  })
+	row[1]:setColSpan(3):createText(ReadText(1001, 13505) .. "\n ", { wordwrap = true })
+	local row = ftable:addRow(true, {  })
+	row[1]:setColSpan(3):createText(ReadText(1001, 13506) .. "\n ", { wordwrap = true })
+	local row = ftable:addRow(true, {  })
+	row[1]:setColSpan(3):createText(ReadText(1001, 13507) .. "\n ", { wordwrap = true })
+	local row = ftable:addRow(true, {  })
+	row[1]:setColSpan(3):createText(ReadText(1001, 13508) .. "\n ", { wordwrap = true })
+	local row = ftable:addRow(true, {  })
+	row[1]:setColSpan(3):createText(ReadText(1001, 13509) .. "\n ", { wordwrap = true })
+	local row = ftable:addRow(true, {  })
+	row[1]:setColSpan(3):createText(ReadText(1001, 13510) .. "\n ", { wordwrap = true })
+	local row = ftable:addRow(true, {  })
+	row[1]:setColSpan(3):createText(ReadText(1001, 13511) .. "\n ", { wordwrap = true })
+	local row = ftable:addRow(true, {  })
+	row[1]:setColSpan(3):createText(ReadText(1001, 13512), { wordwrap = true })
+
+	local buttontable = frame:addTable(3, { tabOrder = 1, width = menu.contextMenuData.width, x = 3 * Helper.borderSize, y = 3 * Helper.borderSize, defaultInteractiveObject = true, highlightMode = "off" })
+
+	local row = buttontable:addRow(true, { paddingTop = config.standardTextHeight })
+	row[1]:createButton({  }):setText(ReadText(1001, 14), { halign = "center" })
+	row[1].handlers.onClick = menu.buttonPrivacyPolicyOK
+	row[3]:createButton({ mouseOverText = ReadText(1001, 7293) }):setText(ReadText(1001, 7292) .. " \27[mm_externallink]", { halign = "center" })
+	row[3].handlers.onClick = menu.buttonPrivacyPolicy
+
+	buttontable:setSelectedCol(1)
+
+	local tableeheight = ftable:getVisibleHeight()
+	local buttontableheight = buttontable:getFullHeight()
+	if buttontableheight + tableeheight > Helper.viewHeight - 6 * Helper.borderSize then
+		ftable.properties.maxVisibleHeight = Helper.viewHeight - 6 * Helper.borderSize - buttontableheight
+		buttontable.properties.y = ftable.properties.y + ftable.properties.maxVisibleHeight
+
+		-- only connect when we need scrolling
+		ftable:addConnection(1, 1, true)
+		buttontable:addConnection(2, 1)
+	else
+		buttontable.properties.y = ftable.properties.y + tableeheight
+	end
+
+	return buttontable.properties.y + buttontableheight
+end
+
+function menu.buttonPrivacyPolicyOK()
+	-- kuertee start
+	__userdata_uix_gameoptions.privacyPolicy = true
+	-- kuertee end
+
+	C.ResetPrivacyPolicyChanged()
+	menu.closeContextMenu()
+	menu.checkForPopUp(true)
+	menu.submenuHandler("main")
 end
 
 function menu.createContextMenuEditColor(frame)
@@ -5335,10 +5431,12 @@ function menu.submenuHandler(optionParameter)
 		menu.displayUserQuestion(ReadText(1001, 12622), function () return menu.callbackResetTimelines() end, nil, nil, nil, nil, nil, ReadText(1001, 12623))
 	elseif	(optionParameter == "keyboard_space") or
 			(optionParameter == "keyboard_firstperson") or
-			(optionParameter == "keyboard_menus") or
+
 			-- chemodun start: elseif update
-			isUixControlsPage
+			-- (optionParameter == "keyboard_menus")
+			(optionParameter == "keyboard_menus") or isUixControlsPage
 			-- chemodun end: elseif update
+
 	then
 		menu.displayControls(optionParameter)
 	elseif optionParameter == "joysticks" then
@@ -6414,9 +6512,9 @@ function menu.warningIconOnline()
 	local icon = ""
 	local iconcolor = Color["icon_warning"]
 
-	local state = OnlineGetVersionIncompatibilityState()
 	-- kuertee start:
-	state = 0
+	-- local state = OnlineGetVersionIncompatibilityState()
+	local state = 0
 	-- kuertee end
 
 	local dlcstate = config.ventureDLCStates[C.GetVentureDLCStatus()] or "unknownerror"
@@ -13055,12 +13153,12 @@ function menu.displayControls(optionParameter)
 	-- predicate registered there may return a string (a custom title) instead
 	-- of plain true; either is truthy where the hook is used as a yes/no
 	-- check (submenuHandler/checkInputSource), so no other call site changes.
-	local customTitle = nil
+	local uix_customTitle = nil
 	if menu.uix_callbacks["submenuHandler_isControlsPage"] then
 		for uix_id, uix_callback in pairs(menu.uix_callbacks["submenuHandler_isControlsPage"]) do
 			local result = uix_callback(optionParameter)
 			if type(result) == "string" then
-				customTitle = result
+				uix_customTitle = result
 			end
 		end
 	end
@@ -13070,8 +13168,10 @@ function menu.displayControls(optionParameter)
 	row[1]:setBackgroundColSpan(2)
 	row[1]:createButton({ height = config.headerTextHeight }):setIcon(config.backarrow, { x = config.backarrowOffsetX })
 	row[1].handlers.onClick = function () return menu.onCloseElement("back") end
+
 	-- chemodun start: custom title
-	row[2]:setColSpan(numheadercols - 1):createText(customTitle or (firstpart .. ReadText(1001, 120) .. " " .. secondpart), config.headerTextProperties)
+	-- row[2]:setColSpan(numheadercols - 1):createText(firstpart .. ReadText(1001, 120) .. " " .. secondpart, config.headerTextProperties)
+	row[2]:setColSpan(numheadercols - 1):createText(uix_customTitle or (firstpart .. ReadText(1001, 120) .. " " .. secondpart), config.headerTextProperties)
 	-- chemodun end: custom title
 
 	menu.controlsorder = {}
@@ -13811,7 +13911,7 @@ function menu.onShowMenu()
 		menu.displayLanguageOptions()
 	elseif type(menu.param) == "string" then
 		menu.submenuHandler(menu.param)
-	else
+	elseif menu.contextMenuMode ~= "privacypolicy" then
 		if not menu.isStartmenu then
 			menu.preselectOption = C.IsTimelinesScenario() and "returntohub" or "exit"
 		end
@@ -14051,8 +14151,10 @@ function menu.onUpdate()
 				menu.createContextMenu()
 			end
 		end
-
-		menu.optionsFrame:update()
+		
+		if menu.optionsFrame then
+			menu.optionsFrame:update()
+		end
 		if menu.contextFrame then
 			menu.contextFrame:update()
 		end
