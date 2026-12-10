@@ -8,6 +8,9 @@ GoAhead78, HYLT2233, IALuir, Mycu, Orbika, Runekn, sticeIO.
 
 Updates
 =======
+v9.0.0.23, 10 Dec 2016:
+- Tweak: Base-game privacy policy changes notification for players with Protected UI Mode disabled.
+
 v9.0.0.22, 10 Dec 2016:
 - Tweak: Base-game privacy policy changes notification.
 

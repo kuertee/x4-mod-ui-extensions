@@ -405,12 +405,14 @@ local menu = {
 
 -- kuertee start:
 menu.uix_callbacks = {}
+-- because C.IsPrivacyPolicyChanged() is restricted, tag privacy policy opt-ins manually with a timestamp
+menu.uix_privacy_policy_date = 1796256000 -- 3 dec 2026
 __userdata_uix_gameoptions = __userdata_uix_gameoptions or {
 	modsortertype               = "author",
 	modsorter_isShowAuthor      = true,
 	modsorter_isShowActiveFirst = true,
 }
-__userdata_uix_gameoptions.privacyPolicy = __userdata_uix_gameoptions.privacyPolicy or false
+__userdata_uix_gameoptions.userPrivacyPolicyDate = __userdata_uix_gameoptions.userPrivacyPolicyDate or nil
 -- kuertee end
 
 local function init()
@@ -463,7 +465,7 @@ function menu.checkForPopUp(display)
 
 	-- kuertee start
 	-- if C.IsPrivacyPolicyChanged() then
-	if C.IsPrivacyPolicyChanged() or (not __userdata_uix_gameoptions.privacyPolicy) then
+	if __userdata_uix_gameoptions.userPrivacyPolicyDate ~= menu.uix_privacy_policy_date then
 	-- kuertee end
 
 		menu.contextMenuMode = "privacypolicy"
@@ -4450,7 +4452,7 @@ end
 
 function menu.buttonPrivacyPolicyOK()
 	-- kuertee start
-	__userdata_uix_gameoptions.privacyPolicy = true
+	__userdata_uix_gameoptions.userPrivacyPolicyDate = menu.uix_privacy_policy_date
 	-- kuertee end
 
 	C.ResetPrivacyPolicyChanged()
