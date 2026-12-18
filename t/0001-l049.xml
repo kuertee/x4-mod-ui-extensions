@@ -8,6 +8,7 @@
 			<t id="102">Auf Karte zentrieren</t>
 			<t id="103">Ziel auf der Karte zentrieren</t>
 			<t id="104">Mehrere umbenennen</t>
+			<t id="201">UI Extensions ist nicht mit dieser Spielversion kompatibel.</t>
 		</page>
 	</add>
 </diff>

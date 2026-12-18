@@ -7,6 +7,7 @@
 			<t id="102">Center sur la carte</t>
 			<t id="103">Centrer la destination</t>
 			<t id="104">Renommer plusieurs</t>
+			<t id="201">UI Extensions n’est pas compatible avec cette version du jeu.</t>
 		</page>
 	</add>
 </diff>
