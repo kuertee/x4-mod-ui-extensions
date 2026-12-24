@@ -31143,7 +31143,15 @@ function menu.prepareMissionContextData(missionid, missionofferid, width)
 	descriptionminwidth = descriptionminwidth - 2 * Helper.scaleX(Helper.standardTextOffsetx)
 
 	-- restrict number of visible lines for both description table and objectives table - if there are more lines, we need a scrollbar
-	menu.contextMenuData.descriptionLines = #menu.contextMenuData.description
+
+	-- kuertee start:
+	-- menu.contextMenuData.descriptionLines = #menu.contextMenuData.description
+	menu.contextMenuData.descriptionLines = 0
+	if menu.contextMenuData and menu.contextMenuData.description then
+		menu.contextMenuData.descriptionLines = #menu.contextMenuData.description
+	end
+	-- kuertee end
+
 	local maxdescriptionlines = 10
 	local briefingiconheight = 0
 	if menu.contextMenuData.briefingicon then
