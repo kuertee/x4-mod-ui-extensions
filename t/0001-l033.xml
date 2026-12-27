@@ -7,7 +7,11 @@
 			<t id="102">Center sur la carte</t>
 			<t id="103">Centrer la destination</t>
 			<t id="104">Renommer plusieurs</t>
-			<t id="201">UI Extensions n’est pas compatible avec cette version du jeu.</t>
+			<t id="201">Le mod UI Extensions n’est pas compatible avec cette version du jeu.</t>
+			<t id="202">Version du jeu : $GAME_VERSION$.</t>
+			<t id="203">Version attendue : $EXPECTED_VERSION$.</t>
+			<t id="204">Désactivez le mod UI Extensions, puis quittez vers le bureau.</t>
+			<t id="205">Continuer vers le menu principal.</t>
 		</page>
 	</add>
 </diff>

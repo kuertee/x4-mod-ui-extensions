@@ -8,7 +8,11 @@
 			<t id="102">居中显示在地图上</t>
 			<t id="103">在地图上居中显示目的地</t>
 			<t id="104">重命名多个</t>
-			<t id="201">UI Extensions 与此游戏版本不兼容。</t>
+			<t id="201">UI Extensions 模组与此游戏版本不兼容。</t>
+			<t id="202">游戏版本：$GAME_VERSION$。</t>
+			<t id="203">预期版本：$EXPECTED_VERSION$。</t>
+			<t id="204">禁用 UI Extensions 模组，然后退出到桌面。</t>
+			<t id="205">继续进入开始菜单。</t>
 		</page>
 	</add>
 </diff>

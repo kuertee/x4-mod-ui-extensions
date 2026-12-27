@@ -8,7 +8,11 @@
 			<t id="102">Auf Karte zentrieren</t>
 			<t id="103">Ziel auf der Karte zentrieren</t>
 			<t id="104">Mehrere umbenennen</t>
-			<t id="201">UI Extensions ist nicht mit dieser Spielversion kompatibel.</t>
+			<t id="201">Die Mod UI Extensions ist nicht mit dieser Spielversion kompatibel.</t>
+			<t id="202">Spielversion: $GAME_VERSION$.</t>
+			<t id="203">Erwartete Version: $EXPECTED_VERSION$.</t>
+			<t id="204">Deaktiviere die Mod UI Extensions und kehre anschließend zum Desktop zurück.</t>
+			<t id="205">Weiter zum Hauptmenü.</t>
 		</page>
 	</add>
 </diff>

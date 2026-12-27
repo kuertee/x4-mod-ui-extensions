@@ -8,7 +8,11 @@
 			<t id="102">マップの中央に表示</t>
 			<t id="103">目的地をマップの中央に表示</t>
 			<t id="104">複数を名前変更</t>
-			<t id="201">UI Extensions はこのゲームのバージョンに対応していません。</t>
+			<t id="201">UI Extensions MODは、このゲームのバージョンと互換性がありません。</t>
+			<t id="202">ゲームのバージョン: $GAME_VERSION$。</t>
+			<t id="203">必要なバージョン: $EXPECTED_VERSION$。</t>
+			<t id="204">UI Extensions MODを無効にしてから、デスクトップに戻ってください。</t>
+			<t id="205">スタートメニューに進む。</t>
 		</page>
 	</add>
 </diff>
