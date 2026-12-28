@@ -7,6 +7,8 @@ date="2026-12-10"
 save="false"
 enabled="1">
 
+<dependency version="900" maxversion="900" />
+
 <text language=""
 description="UI Extensions and HUD&#13;&#10;
 https://www.nexusmods.com/x4foundations/mods/552&#13;&#10;

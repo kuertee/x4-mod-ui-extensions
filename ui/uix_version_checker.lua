@@ -14,8 +14,8 @@ function menu.init()
 	menu.uix_gameVersionString = GetVersionString()
 	menu.uix_expectedVersionString = "9.00 (634655)"
 	-- menu.uix_gameVersion = tonumber(menu.uix_gameVersionString:match("%-?%d+%.?%d*"))
-	DebugError("uix_gameVersionString " .. tostring(menu.uix_gameVersionString))
-	DebugError("uix_expectedVersionString " .. tostring(menu.uix_expectedVersionString))
+	-- DebugError("uix_gameVersionString " .. tostring(menu.uix_gameVersionString))
+	-- DebugError("uix_expectedVersionString " .. tostring(menu.uix_expectedVersionString))
 	if menu.uix_gameVersionString ~= menu.uix_expectedVersionString then
 		OpenMenu("VersionChecker", { 0, 0 }, nil)
 	end
